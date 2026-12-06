@@ -6,7 +6,7 @@ os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
 import pygame
 import pytest
 
-from ui.game_gui import GameGUI
+from gui.game_gui import GameGUI
 
 
 @pytest.fixture
@@ -197,6 +197,87 @@ def test_instructions_popup_blocks_board_clicks(game_gui):
     game_gui._handle_click((board_x, board_y))
 
     assert game_gui.square_selected is None
+
+
+def test_popup_click_helpers(game_gui):
+    """Verify popup click helpers route opening, closing, and replay."""
+    assert game_gui._handle_instructions_button_click((0, 0)) is False
+    assert game_gui._handle_instructions_button_click(
+        game_gui.instructions_button_rect.center
+    ) is True
+    assert game_gui.instructions_popup.is_open is True
+
+    game_gui._handle_instructions_click((0, 0))
+    assert game_gui.instructions_popup.is_open is True
+    game_gui._handle_instructions_click(
+        game_gui.instructions_popup.get_close_rect().center
+    )
+    assert game_gui.instructions_popup.is_open is False
+
+    game_gui.game_engine.game_over = True
+    replay_position = game_gui.game_over_popup.play_again_button_rect.move(
+        game_gui.game_over_popup.get_popup_rect().topleft
+    ).center
+    game_gui._handle_game_over_click(replay_position)
+    assert game_gui.game_engine.game_over is False
+
+
+def test_draw_popup_overlay(game_gui):
+    """Verify the shared overlay is drawn for both popup types."""
+    blit_calls = []
+
+    class RecordingCanvas:
+        def blit(self, image, position):
+            blit_calls.append((image, position))
+
+    game_gui.canvas = RecordingCanvas()
+    game_gui._draw_popup_overlay()
+    assert blit_calls == [(game_gui.popup_overlay_surface, (0, 0))]
+
+
+def test_draw_popups_uses_the_active_popup(game_gui):
+    """Verify the game-over popup takes priority over instructions."""
+    blit_calls = []
+
+    class RecordingCanvas:
+        def blit(self, image, position):
+            blit_calls.append((image, position))
+
+    game_gui.canvas = RecordingCanvas()
+    game_gui.instructions_popup.show()
+    game_gui._draw_pop_ups()
+    assert blit_calls[0][0] is game_gui.popup_overlay_surface
+    assert blit_calls[1][0] is game_gui.instructions_popup.surface
+
+    blit_calls.clear()
+    game_gui.game_engine.game_over = True
+    game_gui.game_engine.victor = "offense"
+    game_gui._draw_pop_ups()
+    assert blit_calls[0][0] is game_gui.popup_overlay_surface
+    assert blit_calls[1][0] is game_gui.game_over_popup.surface
+
+
+def test_reset_game_restores_board_and_interface(game_gui):
+    """Verify resetting the game clears selection and active errors."""
+    game_gui._select_square((0, 3))
+    game_gui.errors["invalid_move"].set_active(True)
+    old_engine = game_gui.game_engine
+
+    game_gui._reset_game()
+
+    assert game_gui.game_engine is not old_engine
+    assert game_gui.square_selected is None
+    assert game_gui.square_selected_valid_moves == []
+    assert all(error.get_active() is False for error in game_gui.errors.values())
+
+
+def test_handle_board_grid_click_deselects_selected_square(game_gui):
+    """Verify clicking a selected square again clears the selection."""
+    game_gui._select_square((0, 3))
+    game_gui._handle_board_grid_click((3 * game_gui.SQUARE_SIZE + 1, 1))
+
+    assert game_gui.square_selected is None
+    assert game_gui.square_selected_valid_moves == []
 
 
 def test_draw_selection(game_gui):
