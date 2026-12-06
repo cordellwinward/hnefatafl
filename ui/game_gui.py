@@ -1,8 +1,13 @@
 from typing import ClassVar
+from pathlib import Path
 from hnefatafl import Board
-from gui_error import GUIError
+from .gui_error import GUIError
+from .game_over_popup import GameOverPopup
+from .instructions_popup import InstructionsPopup
 import pygame
-import pygame_gui
+
+
+GRAPHICS_DIR = Path(__file__).resolve().parent / "graphicsArtifacts"
 
 
 class GameGUI:
@@ -26,14 +31,8 @@ class GameGUI:
     )
     LEFT_GRID_OFFSET: ClassVar[int] = 78 + MARGIN
     TOP_GRID_OFFSET: ClassVar[int] = TOP_PANEL_HEIGHT + LEFT_GRID_OFFSET
-    GAME_OVER_POP_UP_HEIGHT: ClassVar[int] = 360
-    GAME_OVER_POP_UP_WIDTH: ClassVar[int] = 420
-    PLAY_AGAIN_BUTTON_WIDTH: ClassVar[int] = 180
-    PLAY_AGAIN_BUTTON_HEIGHT: ClassVar[int] = 50
     INSTRUCTIONS_BUTTON_WIDTH: ClassVar[int] = 125
     INSTRUCTIONS_BUTTON_HEIGHT: ClassVar[int] = 38
-    INSTRUCTIONS_POP_UP_HEIGHT: ClassVar[int] = 850
-    INSTRUCTIONS_POP_UP_WIDTH: ClassVar[int] = 650
 
     def __init__(self) -> None:
         """Initialize pygame resources, game state, and display surfaces."""
@@ -53,41 +52,41 @@ class GameGUI:
         # Board and piece images.
 
         self.board_image: pygame.Surface = pygame.transform.smoothscale(
-            pygame.image.load("graphicsArtifacts/board-full.png").convert(), 
+            pygame.image.load(str(GRAPHICS_DIR / "board-full.png")).convert(), 
             (self.BOARD_IMAGE_SIZE, self.BOARD_IMAGE_SIZE)
             )
         self.offense_piece_image: pygame.Surface = pygame.transform.smoothscale(
-            pygame.image.load("graphicsArtifacts/offense-full.png").convert_alpha(),
+            pygame.image.load(str(GRAPHICS_DIR / "offense-full.png")).convert_alpha(),
             (self.PIECE_IMAGE_SIZE, self.PIECE_IMAGE_SIZE)
         )
         self.defense_piece_image: pygame.Surface = pygame.transform.smoothscale(
-            pygame.image.load("graphicsArtifacts/defense-full.png").convert_alpha(),
+            pygame.image.load(str(GRAPHICS_DIR / "defense-full.png")).convert_alpha(),
             (self.PIECE_IMAGE_SIZE, self.PIECE_IMAGE_SIZE)
         )
         self.king_piece_image: pygame.Surface = pygame.transform.smoothscale(
-            pygame.image.load("graphicsArtifacts/king-full.png").convert_alpha(),
+            pygame.image.load(str(GRAPHICS_DIR / "king-full.png")).convert_alpha(),
             (self.PIECE_IMAGE_SIZE, self.PIECE_IMAGE_SIZE)
         )
 
         # Text surfaces and font objects.
 
         self.title_font: pygame.font.Font = pygame.font.Font(
-            "graphicsArtifacts/fonts/celtica/Celtica-Bold.ttf", size=70
+            str(GRAPHICS_DIR / "fonts/celtica/Celtica-Bold.ttf"), size=70
         )
         self.celtica_48pt: pygame.font.Font = pygame.font.Font(
-            "graphicsArtifacts/fonts/celtica/Celtica-Bold.ttf", size=48
+            str(GRAPHICS_DIR / "fonts/celtica/Celtica-Bold.ttf"), size=48
         )
         self.day_roman_20pt: pygame.font.Font = pygame.font.Font(
-            "graphicsArtifacts/fonts/DayRoman/DAYROM__.ttf"
+            str(GRAPHICS_DIR / "fonts/DayRoman/DAYROM__.ttf")
         )
         self.day_roman_16pt: pygame.font.Font = pygame.font.Font(
-            "graphicsArtifacts/fonts/DayRoman/DAYROM__.ttf", size=16
+            str(GRAPHICS_DIR / "fonts/DayRoman/DAYROM__.ttf"), size=16
         )
         self.day_roman_12pt: pygame.font.Font = pygame.font.Font(
-            "graphicsArtifacts/fonts/DayRoman/DAYROM__.ttf", size=12
+            str(GRAPHICS_DIR / "fonts/DayRoman/DAYROM__.ttf"), size=12
         )
         self.day_roman_14pt: pygame.font.Font = pygame.font.Font(
-            "graphicsArtifacts/fonts/DayRoman/DAYROM__.ttf", size=14
+            str(GRAPHICS_DIR / "fonts/DayRoman/DAYROM__.ttf"), size=14
         )
 
         # Title banner.
@@ -139,7 +138,7 @@ class GameGUI:
         self.select_square_highlight.fill((107, 131, 196, 200))
         self.possible_move_dot: pygame.Surface = pygame.transform.smoothscale(
             pygame.image.load(
-                "graphicsArtifacts/blue-movement-dot.png"
+                str(GRAPHICS_DIR / "blue-movement-dot.png")
             ).convert_alpha(),
             (self.MOVEMENT_DOT_IMAGE_SIZE, self.MOVEMENT_DOT_IMAGE_SIZE)
         )
@@ -168,47 +167,24 @@ class GameGUI:
             ),
         }
 
-        #GAME OVER SURFACES
-
-        self.game_over_surface: pygame.Surface = pygame.Surface(
-            (self.GAME_OVER_POP_UP_WIDTH, self.GAME_OVER_POP_UP_HEIGHT), pygame.SRCALPHA
+        self.game_over_popup = GameOverPopup(
+            self.celtica_48pt,
+            self.day_roman_20pt,
+            (self.WIDTH, self.HEIGHT),
+            self.MARGIN,
+            self.TOP_PANEL_HEIGHT,
+            self.BOARD_IMAGE_SIZE,
+        )
+        self.instructions_popup = InstructionsPopup(
+            self.day_roman_20pt,
+            (self.WIDTH, self.HEIGHT),
         )
 
-        #GAME OVER TEXT SURFACES
-        self.game_over_text: pygame.Surface = self.celtica_48pt.render(
-            "Game Over", True, (238, 226, 194)
+        # Shared overlay used behind modal popups.
+        self.popup_overlay_surface: pygame.Surface = pygame.Surface(
+            (self.WIDTH, self.HEIGHT), pygame.SRCALPHA
         )
-        self.defense_wins_text: pygame.Surface = self.celtica_48pt.render(
-            "Blue Wins", True, (112, 140, 205)
-        )
-        self.offense_wins_text: pygame.Surface = self.celtica_48pt.render(
-            "Red Wins", True, (225, 45, 75)
-        )
-        self.draw_text: pygame.Surface = self.celtica_48pt.render(
-            "It's a draw", True, (215, 220, 218)
-        )
-        self.play_again_button_text: pygame.Surface = self.day_roman_20pt.render(
-            "PLAY AGAIN", True, (238, 226, 194)
-        )
-        self.game_over_divider: pygame.Surface = pygame.Surface((150, 2))
-        self.game_over_divider.fill((212, 168, 68))
-        self.play_again_button_rect = pygame.Rect(
-            (self.GAME_OVER_POP_UP_WIDTH - self.PLAY_AGAIN_BUTTON_WIDTH) // 2,
-            245,
-            self.PLAY_AGAIN_BUTTON_WIDTH,
-            self.PLAY_AGAIN_BUTTON_HEIGHT,
-        )
-        self.play_again_button_surface: pygame.Surface = (
-            self._create_play_again_button_surface()
-        )
-
-
-        #GAME INSTRUCTION SURFACE
-
-        self.instructions_pop_up_open: bool = False
-        self.instructions_surface: pygame.Surface = pygame.Surface(
-            (self.INSTRUCTIONS_POP_UP_WIDTH, self.INSTRUCTIONS_POP_UP_HEIGHT), pygame.SRCALPHA)
-
+        self.popup_overlay_surface.fill((0, 0, 0, 165))
 
         # RELEVANT BOARD ENGINE RELATED VARIABLES
 
@@ -365,76 +341,18 @@ class GameGUI:
     #Draw pop up surfaces
     def _draw_pop_ups(self) -> None:
         if self.game_engine.get_game_over()[0]:
-            self._draw_game_over_pop_up()
-
-    def _draw_game_over_pop_up(self) -> None:
-        """Draw the game-over popup and play-again button."""
-        self.game_over_surface.fill((30, 18, 20, 0))
-        pygame.draw.rect(
-            self.game_over_surface,
-            (30, 18, 20, 245),
-            self.game_over_surface.get_rect(),
-            border_radius=20
-        )
-        pygame.draw.rect(
-            self.game_over_surface,
-            (212, 168, 68, 255),
-            self.game_over_surface.get_rect(),
-            width=2,
-            border_radius=20,
-        )
-        self.game_over_surface.blit(
-            self.game_over_text, (
-                (self.game_over_surface.get_width() - self.game_over_text.get_width()) // 2,
-                35,
+            self._draw_popup_overlay()
+            self.game_over_popup.draw(
+                self.canvas,
+                self.game_engine.get_game_over()[1],
             )
-        )
-        self.game_over_surface.blit(
-            self.game_over_divider,
-            self.game_over_divider.get_rect(
-                centerx=self.game_over_surface.get_rect().centerx,
-                y=105,
-            ),
-        )
-        
-        self.process_winner()
-        self.game_over_surface.blit(
-            self.play_again_button_surface,
-            self.play_again_button_rect,
-        )
-        self.canvas.blit(
-            self.game_over_surface,
-            (
-                (self.WIDTH - self.game_over_surface.get_width()) // 2,
-                self.MARGIN + self.TOP_PANEL_HEIGHT + 
-                    (self.BOARD_IMAGE_SIZE - self.game_over_surface.get_height()) // 2
-            )
-        )
+        elif self.instructions_popup.is_open:
+            self._draw_popup_overlay()
+            self.instructions_popup.draw(self.canvas)
 
-    def _create_play_again_button_surface(self) -> pygame.Surface:
-        """Create the static play-again button surface."""
-        button_surface = pygame.Surface(
-            (self.PLAY_AGAIN_BUTTON_WIDTH, self.PLAY_AGAIN_BUTTON_HEIGHT),
-            pygame.SRCALPHA,
-        )
-        pygame.draw.rect(
-            button_surface,
-            (65, 25, 30, 255),
-            button_surface.get_rect(),
-            border_radius=10,
-        )
-        pygame.draw.rect(
-            button_surface,
-            (212, 168, 68, 255),
-            button_surface.get_rect(),
-            width=2,
-            border_radius=10,
-        )
-        button_surface.blit(
-            self.play_again_button_text,
-            self.play_again_button_text.get_rect(center=button_surface.get_rect().center),
-        )
-        return button_surface
+    def _draw_popup_overlay(self) -> None:
+        """Dim the game canvas behind whichever modal popup is open."""
+        self.canvas.blit(self.popup_overlay_surface, (0, 0))
 
     def _create_instructions_button_surface(self) -> pygame.Surface:
         """Create the static instructions button surface."""
@@ -466,30 +384,6 @@ class GameGUI:
             self.instructions_button_text.get_rect(center=button_surface.get_rect().center),
         )
         return button_surface
-
-    def process_winner(self) -> None:
-        match (self.game_engine.get_game_over()[1]):
-            case "defense":
-                self.game_over_surface.blit(
-                    self.defense_wins_text, (
-                (self.game_over_surface.get_width() - self.defense_wins_text.get_width()) // 2,
-                135,
-                    )
-                )
-            case "offense":
-                self.game_over_surface.blit(
-                    self.offense_wins_text, (
-                (self.game_over_surface.get_width() - self.offense_wins_text.get_width()) // 2,
-                135,
-                    )
-                )
-            case "draw":
-                self.game_over_surface.blit(
-                    self.draw_text, (
-                (self.game_over_surface.get_width() - self.draw_text.get_width()) // 2,
-                135,
-                    )
-                )
 
     def _reset_game(self) -> None:
         """Reset the board and interface state for a new game."""
@@ -536,15 +430,15 @@ class GameGUI:
         y = int((y - self.canvas_offset[1]) // self.canvas_scale)
 
         if self.game_engine.get_game_over()[0]:
-            popup_x = (self.WIDTH - self.game_over_surface.get_width()) // 2
-            popup_y = (
-                self.MARGIN
-                + self.TOP_PANEL_HEIGHT
-                + (self.BOARD_IMAGE_SIZE - self.game_over_surface.get_height()) // 2
-            )
-            button_rect = self.play_again_button_rect.move(popup_x, popup_y)
-            if button_rect.collidepoint(x, y):
-                self._reset_game()
+            self._handle_game_over_click((x, y))
+            return
+
+        if self.instructions_popup.is_open:
+            # Keep the popup modal so clicks cannot reach the board underneath it.
+            self._handle_instructions_click((x, y))
+            return
+
+        if self._handle_instructions_button_click((x, y)):
             return
 
         x -= self.LEFT_GRID_OFFSET
@@ -554,6 +448,29 @@ class GameGUI:
             and 0 <= y < (self.SQUARE_SIZE * self.BOARD_GRID_SIZE)
             and not self.game_engine.get_game_over()[0]):
             self._handle_board_grid_click((x, y))
+
+    def _handle_game_over_click(self, click_position: tuple[int, int]) -> None:
+        """Handle clicks while the game-over popup is open."""
+        if self.game_over_popup.handle_click(click_position):
+            self._reset_game()
+
+    def _handle_instructions_click(self, click_position: tuple[int, int]) -> None:
+        """Handle clicks while the instructions popup is open."""
+        self.instructions_popup.handle_click(click_position)
+
+    def _handle_instructions_button_click(
+        self,
+        click_position: tuple[int, int],
+    ) -> bool:
+        """Open the instructions popup when its button is clicked."""
+        if not self.instructions_button_rect.collidepoint(click_position):
+            return False
+
+        self.instructions_popup.show()
+        self.square_selected = None
+        self.square_selected_valid_moves = []
+        self._reset_errors()
+        return True
 
     def _handle_board_grid_click(self, board_pixel_coordinate: tuple[int, int]) -> None:
         """Takes the grid position of a click inside the board area in pixels (x, y). 

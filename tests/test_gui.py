@@ -6,7 +6,7 @@ os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
 import pygame
 import pytest
 
-from gui import GameGUI
+from ui.game_gui import GameGUI
 
 
 @pytest.fixture
@@ -176,6 +176,26 @@ def test_handle_click_rejects_outside_board_and_game_over(game_gui):
     board_x = game_gui.LEFT_GRID_OFFSET + (3 * game_gui.SQUARE_SIZE) + 1
     board_y = game_gui.TOP_GRID_OFFSET + 1
     game_gui._handle_click((board_x, board_y))
+    assert game_gui.square_selected is None
+
+
+def test_instructions_popup_opens_and_closes(game_gui):
+    """Verify the instructions button opens the popup and X closes it."""
+    game_gui._handle_click(game_gui.instructions_button_rect.center)
+    assert game_gui.instructions_popup.is_open is True
+
+    game_gui._handle_click(game_gui.instructions_popup.get_close_rect().center)
+    assert game_gui.instructions_popup.is_open is False
+
+
+def test_instructions_popup_blocks_board_clicks(game_gui):
+    """Verify that the open instructions popup makes the board modal."""
+    game_gui._handle_click(game_gui.instructions_button_rect.center)
+
+    board_x = game_gui.LEFT_GRID_OFFSET + (3 * game_gui.SQUARE_SIZE) + 1
+    board_y = game_gui.TOP_GRID_OFFSET + 1
+    game_gui._handle_click((board_x, board_y))
+
     assert game_gui.square_selected is None
 
 

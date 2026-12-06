@@ -1,7 +1,7 @@
 import pygame
 import pygame_gui
 import pygbag
-from gui import GameGUI
+from ui.game_gui import GameGUI
 
 
 # Application entry point.
