@@ -30,6 +30,8 @@ class GameGUI:
     GAME_OVER_POP_UP_WIDTH: ClassVar[int] = 420
     PLAY_AGAIN_BUTTON_WIDTH: ClassVar[int] = 180
     PLAY_AGAIN_BUTTON_HEIGHT: ClassVar[int] = 50
+    INSTRUCTIONS_BUTTON_WIDTH: ClassVar[int] = 125
+    INSTRUCTIONS_BUTTON_HEIGHT: ClassVar[int] = 38
     INSTRUCTIONS_POP_UP_HEIGHT: ClassVar[int] = 850
     INSTRUCTIONS_POP_UP_WIDTH: ClassVar[int] = 650
 
@@ -81,6 +83,12 @@ class GameGUI:
         self.day_roman_16pt: pygame.font.Font = pygame.font.Font(
             "graphicsArtifacts/fonts/DayRoman/DAYROM__.ttf", size=16
         )
+        self.day_roman_12pt: pygame.font.Font = pygame.font.Font(
+            "graphicsArtifacts/fonts/DayRoman/DAYROM__.ttf", size=12
+        )
+        self.day_roman_14pt: pygame.font.Font = pygame.font.Font(
+            "graphicsArtifacts/fonts/DayRoman/DAYROM__.ttf", size=14
+        )
 
         # Title banner.
 
@@ -106,6 +114,22 @@ class GameGUI:
             (self.hnefatafl_banner.get_width() - 10, 2)
         )
         self.decorative_line.fill((212, 168, 68))
+
+        self.instructions_button_text: pygame.Surface = self.day_roman_14pt.render(
+            "INSTRUCTIONS", True, (245, 245, 235)
+        )
+        self.instructions_button_text_shadow: pygame.Surface = self.day_roman_14pt.render(
+            "INSTRUCTIONS", True, (15, 20, 25)
+        )
+        self.instructions_button_rect = pygame.Rect(
+            self.WIDTH - self.MARGIN - self.INSTRUCTIONS_BUTTON_WIDTH,
+            self.MARGIN,
+            self.INSTRUCTIONS_BUTTON_WIDTH,
+            self.INSTRUCTIONS_BUTTON_HEIGHT,
+        )
+        self.instructions_button_surface: pygame.Surface = (
+            self._create_instructions_button_surface()
+        )
 
         # Selected square highlight and possible move dots.
 
@@ -226,6 +250,10 @@ class GameGUI:
         self.canvas.blit(self.hnefatafl_banner, 
             (((self.WIDTH - self.hnefatafl_banner.get_width()) // 2),
             self.MARGIN))
+        self.canvas.blit(
+            self.instructions_button_surface,
+            self.instructions_button_rect,
+        )
 
         # Render turn text and gold decoration.
         self._draw_turn_text()
@@ -405,6 +433,37 @@ class GameGUI:
         button_surface.blit(
             self.play_again_button_text,
             self.play_again_button_text.get_rect(center=button_surface.get_rect().center),
+        )
+        return button_surface
+
+    def _create_instructions_button_surface(self) -> pygame.Surface:
+        """Create the static instructions button surface."""
+        button_surface = pygame.Surface(
+            (self.INSTRUCTIONS_BUTTON_WIDTH, self.INSTRUCTIONS_BUTTON_HEIGHT),
+            pygame.SRCALPHA,
+        )
+        pygame.draw.rect(
+            button_surface,
+            (43, 60, 78, 255),
+            button_surface.get_rect(),
+            border_radius=8,
+        )
+        pygame.draw.rect(
+            button_surface,
+            (212, 168, 68, 255),
+            button_surface.get_rect(),
+            width=2,
+            border_radius=8,
+        )
+        button_surface.blit(
+            self.instructions_button_text_shadow,
+            self.instructions_button_text_shadow.get_rect(
+                center=button_surface.get_rect().center
+            ).move(1, 1),
+        )
+        button_surface.blit(
+            self.instructions_button_text,
+            self.instructions_button_text.get_rect(center=button_surface.get_rect().center),
         )
         return button_surface
 
