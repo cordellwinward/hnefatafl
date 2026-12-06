@@ -199,6 +199,71 @@ def test_instructions_popup_blocks_board_clicks(game_gui):
     assert game_gui.square_selected is None
 
 
+def test_instructions_scroll_wheel_and_keyboard(game_gui):
+    """Wheel and arrow keys scroll only while instructions are open."""
+    popup = game_gui.instructions_popup
+    popup.surface = pygame.Surface((popup.POP_UP_WIDTH, 1500))
+    wheel = pygame.event.Event(pygame.MOUSEWHEEL, {"y": -1, "x": 0})
+    game_gui.process_events([wheel])
+    assert popup.view_rect.y == 0
+
+    popup.show()
+    game_gui.process_events([wheel])
+    assert popup.view_rect.y == popup.SCROLL_STEP
+    game_gui.process_events([pygame.event.Event(pygame.KEYDOWN, {"key": pygame.K_DOWN})])
+    assert popup.view_rect.y == 2 * popup.SCROLL_STEP
+    game_gui.process_events([pygame.event.Event(pygame.KEYDOWN, {"key": pygame.K_UP})])
+    assert popup.view_rect.y == popup.SCROLL_STEP
+
+
+def test_instructions_touch_swipe_and_close(game_gui):
+    """A swipe scrolls the popup and a tap on X closes it."""
+    popup = game_gui.instructions_popup
+    popup.surface = pygame.Surface((popup.POP_UP_WIDTH, 1500))
+    popup.show()
+    width, height = game_gui.window.get_size()
+    def touch(event_type, x, y):
+        return pygame.event.Event(event_type, {"finger_id": 1, "x": x / width, "y": y / height})
+
+    game_gui.process_events([
+        touch(pygame.FINGERDOWN, 200, 300),
+        touch(pygame.FINGERMOTION, 200, 250),
+        touch(pygame.FINGERUP, 200, 250),
+    ])
+    assert popup.view_rect.y == 50
+    assert popup.is_open
+
+    x, y = popup.get_close_rect().center
+    game_gui.process_events([touch(pygame.FINGERDOWN, x, y), touch(pygame.FINGERUP, x, y)])
+    assert not popup.is_open
+
+
+@pytest.mark.parametrize("touch", [False, True])
+def test_instructions_scrollbar_drag(game_gui, touch):
+    """Mouse and touchscreen dragging move the handle and rules together."""
+    popup = game_gui.instructions_popup
+    popup.surface = pygame.Surface((popup.POP_UP_WIDTH, 1500))
+    popup.show()
+    track, handle = popup.get_scrollbar_rects()
+    x, y = handle.center
+    if touch:
+        width, height = game_gui.window.get_size()
+        events = [
+            pygame.event.Event(pygame.FINGERDOWN, {"finger_id": 1, "x": x / width, "y": y / height}),
+            pygame.event.Event(pygame.FINGERMOTION, {"finger_id": 1, "x": x / width, "y": track.bottom / height}),
+            pygame.event.Event(pygame.FINGERUP, {"finger_id": 1, "x": x / width, "y": track.bottom / height}),
+        ]
+    else:
+        events = [
+            pygame.event.Event(pygame.MOUSEBUTTONDOWN, {"button": 1, "pos": (x, y)}),
+            pygame.event.Event(pygame.MOUSEMOTION, {"pos": (x, track.bottom)}),
+            pygame.event.Event(pygame.MOUSEBUTTONUP, {"button": 1, "pos": (x, track.bottom)}),
+        ]
+    game_gui.process_events(events)
+    assert popup.view_rect.y == 650
+    assert popup.drag_source is None
+
+
 def test_popup_click_helpers(game_gui):
     """Verify popup click helpers route opening, closing, and replay."""
     assert game_gui._handle_instructions_button_click((0, 0)) is False
@@ -235,7 +300,7 @@ def test_draw_popup_overlay(game_gui):
     assert blit_calls == [(game_gui.popup_overlay_surface, (0, 0))]
 
 
-def test_draw_popups_uses_the_active_popup(game_gui):
+def test_draw_popups_uses_the_active_popup(game_gui, monkeypatch):
     """Verify the game-over popup takes priority over instructions."""
     blit_calls = []
 
@@ -244,6 +309,7 @@ def test_draw_popups_uses_the_active_popup(game_gui):
             blit_calls.append((image, position))
 
     game_gui.canvas = RecordingCanvas()
+    monkeypatch.setattr(pygame.draw, "rect", lambda *args, **kwargs: None)
     game_gui.instructions_popup.show()
     game_gui._draw_pop_ups()
     assert blit_calls[0][0] is game_gui.popup_overlay_surface

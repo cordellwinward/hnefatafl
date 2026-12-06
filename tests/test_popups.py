@@ -55,11 +55,26 @@ def test_instructions_popup_show_and_handle_click(popup_fonts):
     assert popup.is_open is False
 
 
-def test_instructions_popup_draws_to_canvas(popup_fonts):
+def test_instructions_scroll_is_limited(popup_fonts):
+    """Scroll cannot go beyond either end, including for short content."""
+    _, font = popup_fonts
+    popup = InstructionsPopup(font, (725, 895))
+    popup.surface = pygame.Surface((650, 1200))
+    popup.scroll(10000)
+    assert popup.view_rect.y == 350
+    popup.scroll(-10000)
+    assert popup.view_rect.y == 0
+    popup.surface = pygame.Surface((650, 500))
+    popup.scroll(100)
+    assert popup.view_rect.y == 0
+
+
+def test_instructions_popup_draws_to_canvas(popup_fonts, monkeypatch):
     """Verify the instructions popup draws its surface at the popup position."""
     _, body_font = popup_fonts
     popup = InstructionsPopup(body_font, (725, 895))
     canvas = RecordingCanvas()
+    monkeypatch.setattr(pygame.draw, "rect", lambda *args, **kwargs: None)
 
     popup.draw(canvas)
 
@@ -69,12 +84,13 @@ def test_instructions_popup_draws_to_canvas(popup_fonts):
     ]
 
 
-def test_instructions_cutout_and_close_button(popup_fonts):
+def test_instructions_cutout_and_close_button(popup_fonts, monkeypatch):
     """Verify the selected portion is drawn with the close button on top."""
     _, font = popup_fonts
     popup = InstructionsPopup(font, (725, 895))
     popup.view_rect.y = 50
     calls = []
+    monkeypatch.setattr(pygame.draw, "rect", lambda *args, **kwargs: None)
 
     class RecordingCanvas:
         def blit(self, image, position, area=None):
@@ -86,6 +102,22 @@ def test_instructions_cutout_and_close_button(popup_fonts):
         (popup.surface, popup.get_popup_rect().topleft, popup.view_rect),
         (popup.close_button_surface, popup.get_close_rect().topleft, None),
     ]
+
+
+def test_scrollbar_drag_and_short_content(popup_fonts):
+    """Dragging the handle reaches both limits; short content hides the bar."""
+    _, font = popup_fonts
+    popup = InstructionsPopup(font, (725, 895))
+    popup.surface = pygame.Surface((650, 1500))
+    track, handle = popup.get_scrollbar_rects()
+    assert popup.start_scrollbar_drag(handle.center, "mouse")
+    popup.drag_scrollbar(track.bottom + 100, "mouse")
+    assert popup.view_rect.y == 650
+    popup.drag_scrollbar(track.top - 100, "mouse")
+    assert popup.view_rect.y == 0
+    popup.end_scrollbar_drag("mouse")
+    popup.surface = pygame.Surface((650, 850))
+    assert popup.get_scrollbar_rects() is None
 
 
 def test_rules_loading_preserves_line_types_and_bold(popup_fonts):

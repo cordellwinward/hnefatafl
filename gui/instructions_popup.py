@@ -11,6 +11,8 @@ class InstructionsPopup:
     POP_UP_HEIGHT = 850
     POP_UP_WIDTH = 650
     CLOSE_BUTTON_SIZE = 36
+    SCROLL_STEP = 40
+    SCROLLBAR_WIDTH = 20
 
     def __init__(
         self,
@@ -25,8 +27,13 @@ class InstructionsPopup:
             self._create_close_button_surface(title_font)
         )
         self.view_rect = pygame.Rect(0, 0, self.POP_UP_WIDTH, self.POP_UP_HEIGHT)
-
-        # TODO: Add scrolling for the full ruleset.
+        self._scroll_position = 0.0
+        self.touch_id = None
+        self.touch_start = None
+        self.touch_previous_y = None
+        self.touch_moved = False
+        self.drag_offset = None
+        self.drag_source = None
 
     def show(self) -> None:
         """Open the instructions popup."""
@@ -56,13 +63,93 @@ class InstructionsPopup:
         if self.get_close_rect().collidepoint(click_position):
             self.is_open = False
 
+    def get_scrollbar_rects(self) -> tuple[pygame.Rect, pygame.Rect] | None:
+        """Return canvas rectangles for the track and handle when needed."""
+        max_scroll = max(0, self.surface.get_height() - self.view_rect.height)
+        if max_scroll == 0:
+            return None
+        popup = self.get_popup_rect()
+        track = pygame.Rect(popup.right - 30, popup.top + 70, self.SCROLLBAR_WIDTH, popup.height - 90)
+        handle_height = max(40, round(track.height * self.view_rect.height / self.surface.get_height()))
+        handle_height = min(track.height, handle_height)
+        handle_y = track.top + round((track.height - handle_height) * self.view_rect.y / max_scroll)
+        return track, pygame.Rect(track.left, handle_y, track.width, handle_height)
+
+    def start_scrollbar_drag(self, position: tuple[float, float], source: str) -> bool:
+        """Begin dragging the handle or move it to a clicked track position."""
+        rects = self.get_scrollbar_rects()
+        if rects is None or not rects[0].collidepoint(position) or self.drag_source is not None:
+            return False
+        track, handle = rects
+        self.drag_source = source
+        self.drag_offset = position[1] - handle.top if handle.collidepoint(position) else handle.height / 2
+        self.drag_scrollbar(position[1], source)
+        return True
+
+    def drag_scrollbar(self, y: float, source: str) -> None:
+        """Move the scroll position to match a dragged handle."""
+        rects = self.get_scrollbar_rects()
+        if self.drag_source != source or rects is None:
+            return
+        track, handle = rects
+        travel = track.height - handle.height
+        if travel > 0:
+            fraction = max(0.0, min(1.0, (y - self.drag_offset - track.top) / travel))
+            target = fraction * (self.surface.get_height() - self.view_rect.height)
+            self.scroll(target - self._scroll_position)
+
+    def end_scrollbar_drag(self, source: str) -> None:
+        if self.drag_source == source:
+            self.drag_source = None
+            self.drag_offset = None
+
+    def handle_touch(
+        self, event_type: int, finger_id: int, position: tuple[float, float]
+    ) -> None:
+        """Scroll a swipe begun on the popup, or close it on an X tap."""
+        x, y = position
+        if event_type == pygame.FINGERDOWN:
+            if self.touch_id is None and self.get_popup_rect().collidepoint(x, y):
+                self.touch_id = finger_id
+                self.touch_start = position
+                self.touch_previous_y = y
+                self.touch_moved = False
+                self.start_scrollbar_drag(position, "touch")
+        elif finger_id == self.touch_id and self.touch_id is not None:
+            if event_type == pygame.FINGERMOTION:
+                if self.drag_source == "touch":
+                    self.drag_scrollbar(y, "touch")
+                else:
+                    self.scroll(self.touch_previous_y - y)
+                self.touch_previous_y = y
+                if abs(x - self.touch_start[0]) > 5 or abs(y - self.touch_start[1]) > 5:
+                    self.touch_moved = True
+            elif event_type == pygame.FINGERUP:
+                if (not self.touch_moved
+                    and self.get_close_rect().collidepoint(self.touch_start)
+                    and self.get_close_rect().collidepoint(position)):
+                    self.handle_click(position)
+                self.touch_id = None
+                self.touch_start = None
+                self.touch_previous_y = None
+                self.end_scrollbar_drag("touch")
+
+    def scroll(self, amount: float) -> None:
+        """Move the visible area, keeping it within the instructions surface."""
+        max_scroll = max(0, self.surface.get_height() - self.view_rect.height)
+        self._scroll_position = max(0.0, min(max_scroll, self._scroll_position + amount))
+        self.view_rect.y = round(self._scroll_position)
+
     def draw(self, canvas: pygame.Surface) -> None:
         """Draw the popup shell and its close button onto the canvas."""
-        # TODO: Add a scrollbar or mouse-wheel behavior once the rules are loaded.
-
         popup_rect = self.get_popup_rect()
         canvas.blit(self.surface, popup_rect.topleft, self.view_rect)
         canvas.blit(self.close_button_surface, self.get_close_rect().topleft)
+        rects = self.get_scrollbar_rects()
+        if rects is not None:
+            track, handle = rects
+            pygame.draw.rect(canvas, (201, 178, 134), track, border_radius=10)
+            pygame.draw.rect(canvas, (117, 83, 47), handle, border_radius=10)
 
     def _load_rules(self) -> list[tuple[str, list[tuple[str, bool]]]]:
         """Read the rules and label each line for later styling."""
@@ -131,7 +218,7 @@ class InstructionsPopup:
         font: pygame.font.Font,
     ) -> pygame.Surface:
         """Wrap and render the rules into a surface."""
-        width = self.POP_UP_WIDTH - 56
+        width = self.POP_UP_WIDTH - 80
         rendered: list[tuple[pygame.Surface, int, int]] = []
         y = 0
         original_bold = font.get_bold()

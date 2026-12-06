@@ -416,12 +416,40 @@ class GameGUI:
     # Event handling and board interaction.
 
     def process_events(self, events: list[pygame.event.Event]) -> None:
-        """Process pygame events and handle quit or left-click actions."""
+        """Process window, mouse, keyboard, and touch events."""
         for event in events:
             if event.type == pygame.QUIT:
                 self.running = False
+            elif self.instructions_popup.is_open and not self.game_engine.get_game_over()[0]:
+                if event.type == pygame.MOUSEWHEEL:
+                    self.instructions_popup.scroll(-event.y * self.instructions_popup.SCROLL_STEP)
+                elif event.type == pygame.KEYDOWN:
+                    if event.key == pygame.K_DOWN:
+                        self.instructions_popup.scroll(self.instructions_popup.SCROLL_STEP)
+                    elif event.key == pygame.K_UP:
+                        self.instructions_popup.scroll(-self.instructions_popup.SCROLL_STEP)
+                elif event.type in (pygame.FINGERDOWN, pygame.FINGERMOTION, pygame.FINGERUP):
+                    self._handle_instructions_touch(event)
+                elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+                    if not getattr(event, "touch", False):
+                        x = (event.pos[0] - self.canvas_offset[0]) / self.canvas_scale
+                        y = (event.pos[1] - self.canvas_offset[1]) / self.canvas_scale
+                        if not self.instructions_popup.start_scrollbar_drag((x, y), "mouse"):
+                            self._handle_click(event.pos)
+                elif event.type == pygame.MOUSEMOTION and not getattr(event, "touch", False):
+                    y = (event.pos[1] - self.canvas_offset[1]) / self.canvas_scale
+                    self.instructions_popup.drag_scrollbar(y, "mouse")
+                elif event.type == pygame.MOUSEBUTTONUP and event.button == 1:
+                    self.instructions_popup.end_scrollbar_drag("mouse")
             elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
                 self._handle_click(event.pos)
+
+    def _handle_instructions_touch(self, event: pygame.event.Event) -> None:
+        """Convert touch coordinates and pass the event to the popup."""
+        width, height = self.window.get_size()
+        x = (event.x * width - self.canvas_offset[0]) / self.canvas_scale
+        y = (event.y * height - self.canvas_offset[1]) / self.canvas_scale
+        self.instructions_popup.handle_touch(event.type, event.finger_id, (x, y))
 
     def _handle_click(self, click_position: tuple[int, int]) -> None:
         """Convert a window click to canvas coordinates and process board clicks."""
