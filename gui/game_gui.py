@@ -514,7 +514,9 @@ class GameGUI:
             if self.square_selected == board_coordinate:
                 self.square_selected = None
                 self.square_selected_valid_moves = []
-            elif self.square_selected is None:
+            elif (self.square_selected is None 
+                or (self.game_engine.get_board_square_value(board_coordinate)!= None 
+                and self.game_engine.get_board_square_value(board_coordinate)[0] == self.game_engine.get_board_turn())):
                 self._select_square(board_coordinate)
             elif self.square_selected != board_coordinate:
                 self._make_move(board_coordinate)

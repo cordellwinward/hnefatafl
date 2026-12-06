@@ -1,4 +1,9 @@
 import os
+import sys
+from pathlib import Path
+
+# Allow project imports when this file is run directly.
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 # Prevent tests from opening a real window.
 os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
@@ -337,9 +342,30 @@ def test_reset_game_restores_board_and_interface(game_gui):
     assert all(error.get_active() is False for error in game_gui.errors.values())
 
 
-def test_handle_board_grid_click_deselects_selected_square(game_gui):
-    """Verify clicking a selected square again clears the selection."""
-    game_gui._select_square((0, 3))
+def test_handle_board_grid_click(game_gui):
+    """Verify board clicks select, switch, and deselect pieces."""
+    # Select the attacker at D1, then switch to the attacker at A4.
+    game_gui._handle_board_grid_click((3 * game_gui.SQUARE_SIZE + 1, 1))
+    game_gui._handle_board_grid_click((1, 3 * game_gui.SQUARE_SIZE + 1))
+    assert game_gui.square_selected == (3, 0)
+    assert game_gui.square_selected_valid_moves == [
+        (3, 1), (3, 2), (3, 3), (3, 4), (2, 0), (1, 0)
+    ]
+
+    # A blocked friendly piece leaves the current selection unchanged.
+    original_moves = list(game_gui.square_selected_valid_moves)
+    game_gui._handle_board_grid_click((1, 5 * game_gui.SQUARE_SIZE + 1))
+    assert game_gui.square_selected == (3, 0)
+    assert game_gui.square_selected_valid_moves == original_moves
+    assert game_gui.errors["piece_no_valid_moves"].get_active() is True
+
+    # Clicking the selected piece again clears the selection.
+    game_gui._handle_board_grid_click((1, 3 * game_gui.SQUARE_SIZE + 1))
+    assert game_gui.square_selected is None
+    assert game_gui.square_selected_valid_moves == []
+
+    # Selecting and clicking D1 again also clears the selection.
+    game_gui._handle_board_grid_click((3 * game_gui.SQUARE_SIZE + 1, 1))
     game_gui._handle_board_grid_click((3 * game_gui.SQUARE_SIZE + 1, 1))
 
     assert game_gui.square_selected is None

@@ -1,4 +1,9 @@
 import os
+import sys
+from pathlib import Path
+
+# Allow project imports when this file is run directly.
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 # Prevent tests from opening a real window.
 os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
@@ -188,3 +193,7 @@ def test_gui_error_state_and_surface(popup_fonts):
 
     error.set_active(False)
     assert error.get_active() is False
+
+
+if __name__ == "__main__":
+    pytest.main(["-v", "--tb=line", "-rN", __file__])

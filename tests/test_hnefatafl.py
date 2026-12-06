@@ -1,3 +1,9 @@
+import sys
+from pathlib import Path
+
+# Allow project imports when this file is run directly.
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
 import pytest
 from hnefatafl import Board, Piece
 
