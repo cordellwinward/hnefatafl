@@ -26,7 +26,7 @@ class RecordingCanvas:
     def __init__(self):
         self.blit_calls = []
 
-    def blit(self, image, position):
+    def blit(self, image, position, area=None):
         self.blit_calls.append((image, position))
 
 
@@ -63,7 +63,51 @@ def test_instructions_popup_draws_to_canvas(popup_fonts):
 
     popup.draw(canvas)
 
-    assert canvas.blit_calls == [(popup.surface, popup.get_popup_rect().topleft)]
+    assert canvas.blit_calls == [
+        (popup.surface, popup.get_popup_rect().topleft),
+        (popup.close_button_surface, popup.get_close_rect().topleft),
+    ]
+
+
+def test_instructions_cutout_and_close_button(popup_fonts):
+    """Verify the selected portion is drawn with the close button on top."""
+    _, font = popup_fonts
+    popup = InstructionsPopup(font, (725, 895))
+    popup.view_rect.y = 50
+    calls = []
+
+    class RecordingCanvas:
+        def blit(self, image, position, area=None):
+            calls.append((image, position, area))
+
+    popup.draw(RecordingCanvas())
+
+    assert calls == [
+        (popup.surface, popup.get_popup_rect().topleft, popup.view_rect),
+        (popup.close_button_surface, popup.get_close_rect().topleft, None),
+    ]
+
+
+def test_rules_loading_preserves_line_types_and_bold(popup_fonts):
+    """Verify headings and bold sections remain available for styling."""
+    _, font = popup_fonts
+    popup = InstructionsPopup(font, (725, 895))
+    rules = popup._load_rules()
+
+    assert ("heading", [("Objective:", False)]) in rules
+    assert (
+        "bullet", [("Red wins", True), (" by capturing the king.", False)]
+    ) in rules
+    assert any(kind == "subrule" for kind, _ in rules)
+
+
+def test_instructions_surface_is_opaque_with_rounded_corners(popup_fonts):
+    """Verify the parchment is solid inside and transparent at its corners."""
+    _, font = popup_fonts
+    popup = InstructionsPopup(font, (725, 895))
+
+    assert popup.surface.get_at((100, 60)).a == 255
+    assert popup.surface.get_at((0, 0)).a == 0
 
 
 def test_game_over_popup_initializes_and_positions(popup_fonts):

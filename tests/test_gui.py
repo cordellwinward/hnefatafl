@@ -240,7 +240,7 @@ def test_draw_popups_uses_the_active_popup(game_gui):
     blit_calls = []
 
     class RecordingCanvas:
-        def blit(self, image, position):
+        def blit(self, image, position, area=None):
             blit_calls.append((image, position))
 
     game_gui.canvas = RecordingCanvas()
