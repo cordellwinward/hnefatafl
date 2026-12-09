@@ -34,12 +34,9 @@ class GameGUI:
     INSTRUCTIONS_BUTTON_WIDTH: ClassVar[int] = 125
     INSTRUCTIONS_BUTTON_HEIGHT: ClassVar[int] = 38
 
-    def __init__(self) -> None:
-        """Initialize pygame resources, game state, and display surfaces."""
+    def __init__(self, load_resources: bool = True) -> None:
+        """Initialize the window and optionally load the game resources."""
         pygame.init()
-
-
-        # Set dimensions and scale of major surface objects.
 
         self.window: pygame.Surface = pygame.display.set_mode(
             (self.WIDTH, self.HEIGHT), pygame.RESIZABLE
@@ -49,13 +46,33 @@ class GameGUI:
         self.running: bool = True
         self.canvas_scale: float = 1.0
         self.canvas_offset: tuple[int, int] = (0, 0)
+        self.resources_loaded: bool = False
 
-        # set desktop icon
+        if load_resources:
+            self.load_resources()
+
+    def draw_loading_screen(self) -> None:
+        """Draw a lightweight frame before the full game resources load."""
+        self.window.fill((30, 18, 20))
+        loading_font = pygame.font.Font(None, 36)
+        loading_text = loading_font.render("Loading Hnefatafl...", True, (232, 198, 112))
+        self.window.blit(
+            loading_text,
+            loading_text.get_rect(center=self.window.get_rect().center),
+        )
+        pygame.display.flip()
+
+    def load_resources(self) -> None:
+        """Load images, fonts, popups, and game state used during play."""
+        if self.resources_loaded:
+            return
+
+        # Set desktop icon.
         icon = pygame.image.load(
             str(GRAPHICS_DIR / "king-full.png")
         ).convert_alpha()
         pygame.display.set_icon(icon)
-        
+
         # Board and piece images.
 
         self.board_image: pygame.Surface = pygame.transform.smoothscale(
@@ -198,6 +215,8 @@ class GameGUI:
         self.game_engine: Board = Board()
         self.square_selected: tuple[int, int] | None = None
         self.square_selected_valid_moves: list[tuple[int, int]] = []
+
+        self.resources_loaded = True
 
     # Window and canvas rendering.
 
