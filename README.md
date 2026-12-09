@@ -1,60 +1,109 @@
-# Hnefatafl (Viking Chess) Game Engine
+# Hnefatafl (Viking Chess)
 
-## Product Overview
-**Hnefatafl** is an ancient Norse strategy board game featuring asymmetrical gameplay:
-* **Attackers (Offense - 24 pieces):** Positioned along the outer board edges, working to capture the opposing King before he escapes.
-* **Defenders (Defense - 12 pieces + 1 King):** Positioned in the central formation surrounding the King, working to escort him safely to any of the four corner tiles.
+Hnefatafl is an ancient Norse strategy game with asymmetric sides. The attackers surround the board and try to capture the opposing King. The defenders protect the King and try to escort him to one of the four corner tiles.
 
-All pieces move orthogonally across unobstructed paths, capturing opposing pieces through **Custodian Capture** (sandwiching an enemy piece between two of your own).
+This project implements the game rules in Python and provides an interactive Pygame interface. It can run as a desktop game or as a browser game through [pygbag](https://pygame-web.github.io/wiki/pygbag/).
 
----
+## Play online
 
-## Tech Stack
-* **Core Language:** Python 3
-* **Testing:** Pytest
-* **Graphical Interface (Planned):** Pygame
-* **Future Stack:** SQL, HTML, CSS, JavaScript (for planned web version)
+[Launch Hnefatafl in your browser](https://cordellwinward.github.io/hnefatafl/)
 
----
+## Project details
 
-## Software Architecture Overview
+### Game engine
 
-The system is built around an Object-Oriented paradigm with two core entities:
+The engine models the board, pieces, turns, legal movement, captures, and game-ending conditions. It supports:
 
-* **`Piece` Model:** Manages individual unit state, team affiliation (`offense` vs `defense`), type classification (`standard` vs `king`), and character mapping (`A`, `D`, `K`).
-* **`Board` Model:** Manages an $11 \times 11$ matrix populated with `Piece` instances and `None` placeholders. Includes a built-in terminal display formatter for development.
+- An 11 × 11 board with 24 attackers, 12 defenders, and 1 King
+- Orthogonal movement along unobstructed paths
+- Custodian capture, including special corner and throne interactions
+- King capture and escape to the corners
+- Turn changes, move history, and legal-move validation
+- Game-over detection for captures, encirclement, blocked teams, and the turn limit
 
----
+### Graphical interface
 
-## Current Status & Limitations
+The Pygame interface provides a resizable game window, mouse and touch input, selectable pieces, possible-move indicators, instructions, move-error messages, and game-over screens.
 
-### Working Features
-* **Matrix Setup:** $11 \times 11$ board state dynamically populated with `Piece` objects and empty space (`None`) markers.
-* **CLI Rendering:** Terminal grid display using object string representations.
-* **Coordinate Conversion:** Conversion between text coordinates such as `A1` and zero-based board coordinates.
-* **Move Selection:** Selection of orthogonal, unobstructed destinations for the current team's pieces, including restrictions for standard pieces on corner and throne squares.
-* **Piece Movement:** Pieces can be moved between valid board squares with coordinate, occupancy, turn, and move validation. Turns alternate between offense and defense, and previous board states are tracked.
-* **Capture Detection:** Standard opposing pieces can be removed through Custodian Capture, including captures involving corners and the throne.
-* **King Rules:** The King can be captured when surrounded, and the defense wins when the King reaches a corner.
-* **Game-End Detection:** The game ends when standard or special game-ending rules are met, including captures, encirclement (when the defending pieces have no open path to the board edge), a team having no legal moves at the beginning of its turn, and 50 complete turns without a capture.
+### Web version
 
-### Current Limitations (In Progress)
-* **No Graphical UI:** Gameplay is currently restricted to the development CLI.
-* **No Computer Gameplay:** Players cannot currently play against a computer in a single-player format.
-* **No Undo Feature:** Moves are stored in board history, but restoring a previous board state is not yet supported.
-* **Variant Rules:** Special rules from some Hnefatafl variants are not currently supported.
+The desktop and browser versions use the same source code. Pygbag packages the Pygame game as WebAssembly, and GitHub Actions publishes the generated browser build to GitHub Pages.
 
----
+## Current status
 
-## How to Run (Development CLI)
+The core game and graphical interface are working, and the game is playable both as a desktop application and in the browser.
 
-No external libraries are required at this stage in development. Run the script directly through standard Python:
+### Current limitations
 
-```bash
-python hnefatafl.py
+- No computer opponent
+- No undo control
+- Not every Hnefatafl rules variant is supported
+
+## Requirements
+
+- Python 3.11 or newer
+- `pygame-ce`
+- `pygbag` for browser builds
+- `pytest` for tests
+
+Dependencies are pinned in [`requirements.txt`](requirements.txt) and [`requirements-dev.txt`](requirements-dev.txt).
+
+## Installation
+
+From the repository root:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements-dev.txt
 ```
 
-### How to Run Tests
+On macOS or Linux:
 
 ```bash
-pytest -v
+source .venv/bin/activate
+python -m pip install -r requirements-dev.txt
+```
+
+## Run the desktop game
+
+```powershell
+python main.py
+```
+
+## Run tests
+
+```powershell
+python -m pytest -v
+```
+
+## Run the browser version locally
+
+From the repository root:
+
+```powershell
+python -m pygbag .
+```
+
+Open <http://localhost:8000> after the local server starts.
+
+To build without starting the server:
+
+```powershell
+python -m pygbag --build .
+```
+
+The generated browser files are placed in `build/web/`.
+
+## Deploy to GitHub Pages
+
+The workflow in [`.github/workflows/deploy-pages.yml`](.github/workflows/deploy-pages.yml) builds and deploys the browser version whenever changes are pushed to `main`.
+
+Set the repository’s Pages source to **GitHub Actions**, then push your changes:
+
+```powershell
+git add .
+git commit -m "Update game"
+git push origin main
+```
+
