@@ -259,6 +259,27 @@ def test_move_piece_integration():
     assert board.game_over
     assert board.victor == "offense"
 
+    # Verify that closing an offensive ring triggers encirclement handling.
+    board = Board()
+    board.board_state = [[None] * 11 for _ in range(11)]
+    board.turn = "offense"
+    board.board_state[4][4] = Piece("defense")
+    board.board_state[4][5] = Piece("defense")
+
+    for column in (3, 4, 6, 7):
+        board.board_state[3][column] = Piece("offense")
+    for column in range(3, 8):
+        board.board_state[7][column] = Piece("offense")
+    for row in range(4, 7):
+        board.board_state[row][3] = Piece("offense")
+        board.board_state[row][7] = Piece("offense")
+
+    board.board_state[2][5] = Piece("offense")
+    board.move_piece((2, 5), (3, 5))
+
+    assert board.game_over
+    assert board.victor == "offense"
+
     # Verify that an ordinary move does not end the game.
     board = Board()
     board.board_state = [[None] * 11 for _ in range(11)]

@@ -352,7 +352,7 @@ class Board:
     ) -> bool:
         """Checks whether the defenders have been completely encircled."""
         if (captured_pieces_team == "defense" 
-        or self._check_for_2_pieces_of_team_next_to_square(moved_to_square, "defense")):
+        or self._check_for_2_pieces_of_team_next_to_square(moved_to_square, "offense")):
             return self._run_algorithm_for_encircled_defenders()
         return False
         

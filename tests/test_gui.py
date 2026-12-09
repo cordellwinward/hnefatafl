@@ -11,6 +11,7 @@ os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
 import pygame
 import pytest
 
+from hnefatafl import Board
 from gui.game_gui import GameGUI
 
 
@@ -19,6 +20,15 @@ def game_gui():
     """Create a GUI instance for a test and close pygame afterward."""
     pygame.init()
     gui = GameGUI()
+    yield gui
+    pygame.quit()
+
+
+@pytest.fixture
+def deferred_game_gui():
+    """Create a GUI window without loading game resources yet."""
+    pygame.init()
+    gui = GameGUI(load_resources=False)
     yield gui
     pygame.quit()
 
@@ -32,7 +42,25 @@ def test_game_gui_init(game_gui):
     assert game_gui.running is True
     assert game_gui.square_selected is None
     assert game_gui.square_selected_valid_moves == []
+    assert game_gui.resources_loaded is True
     assert all(error.get_active() is False for error in game_gui.errors.values())
+
+
+def test_deferred_resource_loading(deferred_game_gui):
+    """Verify the window can display before the full GUI is loaded."""
+    assert deferred_game_gui.resources_loaded is False
+
+    deferred_game_gui.draw_loading_screen()
+    deferred_game_gui.load_resources()
+
+    assert deferred_game_gui.resources_loaded is True
+    assert isinstance(deferred_game_gui.board_image, pygame.Surface)
+    assert isinstance(deferred_game_gui.game_engine, Board)
+
+    # Loading twice should not recreate the resources.
+    board_image = deferred_game_gui.board_image
+    deferred_game_gui.load_resources()
+    assert deferred_game_gui.board_image is board_image
 
 
 def test_get_program_active(game_gui):

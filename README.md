@@ -71,6 +71,26 @@ python -m pip install -r requirements-dev.txt
 python main.py
 ```
 
+## Build a Windows executable
+
+Install the packaging tools:
+
+```powershell
+python -m pip install pyinstaller pillow
+```
+
+Build the application using the saved PyInstaller configuration:
+
+```powershell
+python -m PyInstaller Hnefatafl.spec
+```
+
+The executable is created at:
+
+```text
+dist/Hnefatafl/Hnefatafl.exe
+```
+
 ## Run tests
 
 ```powershell
