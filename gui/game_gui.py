@@ -38,6 +38,7 @@ class GameGUI:
         """Initialize pygame resources, game state, and display surfaces."""
         pygame.init()
 
+
         # Set dimensions and scale of major surface objects.
 
         self.window: pygame.Surface = pygame.display.set_mode(
@@ -49,6 +50,12 @@ class GameGUI:
         self.canvas_scale: float = 1.0
         self.canvas_offset: tuple[int, int] = (0, 0)
 
+        # set desktop icon
+        icon = pygame.image.load(
+            str(GRAPHICS_DIR / "king-full.png")
+        ).convert_alpha()
+        pygame.display.set_icon(icon)
+        
         # Board and piece images.
 
         self.board_image: pygame.Surface = pygame.transform.smoothscale(

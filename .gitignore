@@ -27,3 +27,7 @@ ENV/
 Thumbs.db
 
 PyGameNotes.md
+
+# Generated desktop and web builds
+/build/
+/dist/
